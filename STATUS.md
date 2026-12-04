@@ -12,10 +12,10 @@
 - [x] Inicialização do `TextEmbedding` (`MultilingualE5Small`) no `src/main.rs`
 
 ## Fase 3: Slices de Funcionalidade
-- [ ] Rota `GET /health`
-- [ ] Rota `POST /ingest` (leitura PDF, chunking com overlap, batch embedding, insert SQL)
-- [ ] Rota `POST /search` (embedding da query, busca `<=>`, retorno ranqueado)
+- [x] Rota `GET /health`
+- [x] Rota `POST /ingest` (leitura PDF, chunking com overlap, batch embedding, insert SQL)
+- [x] Rota `POST /search` (embedding da query, busca `<=>`, retorno ranqueado)
 
 ## Fase 4: Validação
-- [ ] Validação sem warnings com `cargo clippy`
+- [x] Validação sem warnings com `cargo clippy`
 - [ ] Teste end-to-end subindo `docker compose up --build` e ingerindo PDF real

@@ -1,19 +1,31 @@
 mod db;
 mod error;
+mod features;
 
 use crate::error::AppError;
-use axum::Router;
+use axum::extract::{DefaultBodyLimit, State};
+use axum::routing::{get, post};
+use axum::{Json, Router};
 use fastembed::{EmbeddingModel, TextEmbedding, TextInitOptions};
+use serde::Serialize;
 use sqlx::PgPool;
 use std::env;
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
+const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
+
 #[derive(Clone)]
 pub struct AppState {
     pub db: PgPool,
     pub embedder: Arc<Mutex<TextEmbedding>>,
+}
+
+#[derive(Serialize)]
+struct HealthResponse {
+    status: &'static str,
+    database: &'static str,
 }
 
 #[tokio::main]
@@ -39,7 +51,7 @@ async fn main() -> Result<(), AppError> {
         embedder: Arc::new(Mutex::new(embedder)),
     };
 
-    let app = Router::new().with_state(state);
+    let app = build_router(state);
     let address = format!("0.0.0.0:{port}");
     let listener = TcpListener::bind(&address).await?;
 
@@ -47,6 +59,28 @@ async fn main() -> Result<(), AppError> {
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+fn build_router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(handle_health))
+        .route(
+            "/ingest",
+            post(features::ingest::handle_ingest).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
+        .route("/search", post(features::search::handle_search))
+        .with_state(state)
+}
+
+async fn handle_health(State(state): State<AppState>) -> Result<Json<HealthResponse>, AppError> {
+    sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&state.db)
+        .await?;
+
+    Ok(Json(HealthResponse {
+        status: "ok",
+        database: "connected",
+    }))
 }
 
 fn init_tracing() {
