@@ -18,4 +18,4 @@
 
 ## Fase 4: Validação
 - [x] Validação sem warnings com `cargo clippy`
-- [ ] Teste end-to-end subindo `docker compose up --build` e ingerindo PDF real
+- [x] Teste end-to-end subindo `docker compose up --build` e ingerindo PDF real

@@ -20,7 +20,7 @@ Microsserviço *headless* de ingestão documental e busca semântica (Retrieval 
 O ambiente completo é orquestrado via `docker-compose.yml` com dois serviços isolados:
 
 - **`db` (`pgvector/pgvector:pg17`):** Banco relacional + extensão vetorial persistido no volume `pgdata`.
-- **`api` (Multi-stage Rust build):** Imagem final baseada em `debian:bookworm-slim` contendo o binário compilado em `--release` e o cache do modelo ONNX persistido no volume `model_cache`.
+- **`api` (Multi-stage Rust build):** Imagem final baseada em `debian:trixie-slim` contendo o binário compilado em `--release` e o cache do modelo ONNX persistido no volume `model_cache`.
 
 ## 4. Schema do Banco de Dados
 
@@ -48,4 +48,4 @@ CREATE INDEX IF NOT EXISTS idx_chunks_embedding ON document_chunks USING hnsw (e
 Injetado nas rotas do Axum via `axum::extract::State`:
 
 - `db: sqlx::PgPool`
-- `embedder: Arc<fastembed::TextEmbedding>` (thread-safe para chamadas concorrentes via `spawn_blocking`).
+- `embedder: Arc<Mutex<fastembed::TextEmbedding>>` (thread-safe para chamadas concorrentes via `spawn_blocking`).
