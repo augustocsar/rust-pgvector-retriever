@@ -124,13 +124,46 @@ fn is_valid_pdf(filename: &str, bytes: &[u8]) -> bool {
 }
 
 async fn extract_pdf_text(bytes: Vec<u8>) -> Result<String, AppError> {
-    let text = tokio::task::spawn_blocking(move || pdf_extract::extract_text_from_mem(&bytes))
-        .await?
-        .map_err(|error| {
-            AppError::UnprocessableEntity(format!("Failed to extract text from PDF: {error}"))
-        })?;
+    tokio::task::spawn_blocking(move || extract_pdf_text_blocking(&bytes)).await?
+}
 
-    Ok(text)
+fn extract_pdf_text_blocking(bytes: &[u8]) -> Result<String, AppError> {
+    let primary = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem(bytes));
+
+    match primary {
+        Ok(Ok(text)) if !text.trim().is_empty() => Ok(text),
+        Ok(Ok(_)) => extract_with_lopdf_fallback(bytes),
+        Ok(Err(error)) => {
+            tracing::warn!(error = %error, "pdf-extract failed, falling back to lopdf");
+            extract_with_lopdf_fallback(bytes)
+        }
+        Err(_) => {
+            tracing::warn!("pdf-extract panicked during font parsing, falling back to lopdf");
+            extract_with_lopdf_fallback(bytes)
+        }
+    }
+}
+
+fn extract_with_lopdf_fallback(bytes: &[u8]) -> Result<String, AppError> {
+    let document = pdf_extract::Document::load_mem(bytes).map_err(|error| {
+        AppError::UnprocessableEntity(format!("Failed to parse PDF document: {error}"))
+    })?;
+
+    let page_numbers: Vec<u32> = document.get_pages().keys().copied().collect();
+    if page_numbers.is_empty() {
+        return Err(AppError::UnprocessableEntity(
+            "PDF contains no pages".to_string(),
+        ));
+    }
+
+    let extracted: Vec<String> = document
+        .extract_text_chunks(&page_numbers)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|chunk| !chunk.trim().is_empty())
+        .collect();
+
+    Ok(extracted.join(" "))
 }
 
 async fn generate_passage_embeddings(
