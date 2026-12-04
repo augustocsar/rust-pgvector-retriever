@@ -7,9 +7,9 @@
 - [x] Criação do `docker-compose.yml` e `Dockerfile` (multi-stage)
 
 ## Fase 2: Core e Banco de Dados
-- [ ] Implementação de `src/error.rs` (`AppError`)
-- [ ] Implementação de `src/db.rs` (pool `sqlx` + migrations automáticas `pgvector`)
-- [ ] Inicialização do `TextEmbedding` (`MultilingualE5Small`) no `src/main.rs`
+- [x] Implementação de `src/error.rs` (`AppError`)
+- [x] Implementação de `src/db.rs` (pool `sqlx` + migrations automáticas `pgvector`)
+- [x] Inicialização do `TextEmbedding` (`MultilingualE5Small`) no `src/main.rs`
 
 ## Fase 3: Slices de Funcionalidade
 - [ ] Rota `GET /health`
